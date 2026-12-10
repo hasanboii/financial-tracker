@@ -1,0 +1,77 @@
+body {
+  font-family: system-ui, sans-serif;
+  max-width: 720px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  color: #222;
+}
+
+h1 {
+  margin-bottom: 0.5rem;
+}
+
+.summary {
+  display: flex;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.card {
+  flex: 1;
+  padding: 1rem;
+  border-radius: 8px;
+  background: #f4f6f8;
+}
+
+.card h3 {
+  margin: 0 0 0.3rem;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.card p {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: bold;
+}
+
+.income { color: #1a7f37; }
+.expense { color: #c62828; }
+
+form {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+input, select, button {
+  padding: 0.5rem;
+  font-size: 0.95rem;
+}
+
+button {
+  cursor: pointer;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  text-align: left;
+  padding: 0.5rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.del {
+  background: none;
+  color: #c62828;
+  border: none;
+  cursor: pointer;
+}
