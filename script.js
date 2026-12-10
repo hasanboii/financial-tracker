@@ -1,19 +1,25 @@
 let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
 let activeCategory = null;
+let activeMonth = "all";
 
 const form = document.getElementById("form");
+const dateInput = document.getElementById("date");
 const list = document.getElementById("list");
 const breakdownList = document.getElementById("breakdown-list");
 const clearFilterBtn = document.getElementById("clear-filter");
-
-function save() {
-  localStorage.setItem("transactions", JSON.stringify(transactions));
-}
+const monthFilter = document.getElementById("month-filter");
+const exportCsvBtn = document.getElementById("export-csv");
 
 function getLocalDate() {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60000;
   return new Date(now - offset).toISOString().slice(0, 10);
+}
+
+dateInput.value = getLocalDate();
+
+function save() {
+  localStorage.setItem("transactions", JSON.stringify(transactions));
 }
 
 function formatCurrency(value) {
@@ -26,12 +32,32 @@ function normalizeCategory(raw) {
   return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
 }
 
-function renderBreakdown(totalExpenses) {
+function updateMonthOptions() {
+  const months = [...new Set(transactions.map((t) => t.date.slice(0, 7)))].sort().reverse();
+  const currentSelection = monthFilter.value;
+
+  monthFilter.innerHTML = '<option value="all">All Months</option>';
+  months.forEach((m) => {
+    const opt = document.createElement("option");
+    opt.value = m;
+    opt.textContent = m;
+    monthFilter.appendChild(opt);
+  });
+
+  if (months.includes(currentSelection)) {
+    monthFilter.value = currentSelection;
+  } else {
+    activeMonth = "all";
+    monthFilter.value = "all";
+  }
+}
+
+function renderBreakdown(monthFiltered, totalExpenses) {
   breakdownList.innerHTML = "";
   clearFilterBtn.hidden = activeCategory === null;
 
   const totals = {};
-  transactions.forEach((t) => {
+  monthFiltered.forEach((t) => {
     if (t.type === "expense") {
       const cat = normalizeCategory(t.category);
       totals[cat] = (totals[cat] || 0) + t.amount;
@@ -80,11 +106,21 @@ function renderBreakdown(totalExpenses) {
 }
 
 function render() {
+  updateMonthOptions();
   list.innerHTML = "";
+
+  const indexed = transactions
+    .map((t, originalIndex) => ({ ...t, originalIndex }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const monthFiltered = indexed.filter(
+    (t) => activeMonth === "all" || t.date.startsWith(activeMonth)
+  );
+
   let income = 0;
   let expenses = 0;
 
-  transactions.forEach((t) => {
+  monthFiltered.forEach((t) => {
     if (t.type === "income") {
       income += t.amount;
     } else {
@@ -92,9 +128,9 @@ function render() {
     }
   });
 
-  renderBreakdown(expenses);
+  renderBreakdown(monthFiltered, expenses);
 
-  transactions.forEach((t, i) => {
+  monthFiltered.forEach((t) => {
     const cat = normalizeCategory(t.category);
     if (activeCategory && cat !== activeCategory) return;
 
@@ -116,7 +152,7 @@ function render() {
     const actionCell = document.createElement("td");
     const deleteButton = document.createElement("button");
     deleteButton.className = "del";
-    deleteButton.dataset.index = i;
+    deleteButton.dataset.index = t.originalIndex;
     deleteButton.textContent = "✕";
     actionCell.appendChild(deleteButton);
 
@@ -137,7 +173,7 @@ form.addEventListener("submit", (e) => {
   e.preventDefault();
 
   transactions.push({
-    date: getLocalDate(),
+    date: dateInput.value || getLocalDate(),
     desc: document.getElementById("desc").value.trim(),
     amount: parseFloat(document.getElementById("amount").value),
     type: document.getElementById("type").value,
@@ -147,6 +183,13 @@ form.addEventListener("submit", (e) => {
   save();
   render();
   form.reset();
+  dateInput.value = getLocalDate();
+});
+
+monthFilter.addEventListener("change", (e) => {
+  activeMonth = e.target.value;
+  activeCategory = null;
+  render();
 });
 
 breakdownList.addEventListener("click", (e) => {
@@ -169,6 +212,29 @@ list.addEventListener("click", (e) => {
     save();
     render();
   }
+});
+
+exportCsvBtn.addEventListener("click", () => {
+  if (transactions.length === 0) return;
+
+  const header = ["Date", "Description", "Category", "Type", "Amount"];
+  const rows = transactions.map((t) => [
+    t.date,
+    `"${t.desc.replace(/"/g, '""')}"`,
+    `"${normalizeCategory(t.category).replace(/"/g, '""')}"`,
+    t.type,
+    t.amount
+  ]);
+
+  const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `financial-tracker-${getLocalDate()}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
 });
 
 render();

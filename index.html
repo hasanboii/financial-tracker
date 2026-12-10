@@ -8,7 +8,15 @@
 </head>
 <body>
   <div class="container">
-    <h1>Financial Tracker</h1>
+    <header class="top-bar">
+      <h1>Financial Tracker</h1>
+      <div class="controls">
+        <select id="month-filter" aria-label="Filter by month">
+          <option value="all">All Months</option>
+        </select>
+        <button type="button" id="export-csv" class="secondary-btn">Export CSV</button>
+      </div>
+    </header>
 
     <div class="summary">
       <div class="card">
@@ -26,13 +34,22 @@
     </div>
 
     <form id="form">
-      <input id="desc" placeholder="Description (e.g., Moving job, Gym)" required>
-      <input id="amount" type="number" step="1" min="0" placeholder="Amount" required>
+      <input id="date" type="date" required>
+      <input id="desc" placeholder="Description (e.g., LPG full tank)" required>
+      <input id="amount" type="number" step="1" min="1" placeholder="Amount" required>
       <select id="type">
         <option value="expense">Expense</option>
         <option value="income">Income</option>
       </select>
-      <input id="category" placeholder="Category (e.g., Work, Food)" required>
+      <input id="category" list="category-options" placeholder="Category" required>
+      <datalist id="category-options">
+        <option value="Construction job">
+        <option value="Moving job">
+        <option value="Transportation">
+        <option value="Grocery">
+        <option value="Food">
+        <option value="Gym">
+      </datalist>
       <button type="submit">Add</button>
     </form>
 
