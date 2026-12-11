@@ -1,6 +1,8 @@
 let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
 let activeCategory = null;
 let activeMonth = "all";
+let searchQuery = "";
+let editingIndex = null;
 
 const form = document.getElementById("form");
 const dateInput = document.getElementById("date");
@@ -8,6 +10,7 @@ const list = document.getElementById("list");
 const breakdownList = document.getElementById("breakdown-list");
 const clearFilterBtn = document.getElementById("clear-filter");
 const monthFilter = document.getElementById("month-filter");
+const searchInput = document.getElementById("search-input");
 const exportCsvBtn = document.getElementById("export-csv");
 
 function getLocalDate() {
@@ -130,11 +133,92 @@ function render() {
 
   renderBreakdown(monthFiltered, expenses);
 
-  monthFiltered.forEach((t) => {
+  const visibleRows = monthFiltered.filter((t) => {
     const cat = normalizeCategory(t.category);
-    if (activeCategory && cat !== activeCategory) return;
+    if (activeCategory && cat !== activeCategory) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      return t.desc.toLowerCase().includes(q) || cat.toLowerCase().includes(q);
+    }
+    return true;
+  });
 
+  if (visibleRows.length === 0) {
+    const emptyRow = document.createElement("tr");
+    const emptyCell = document.createElement("td");
+    emptyCell.colSpan = 5;
+    emptyCell.className = "empty-state";
+    emptyCell.textContent = "No matching transactions found.";
+    emptyRow.appendChild(emptyCell);
+    list.appendChild(emptyRow);
+  }
+
+  visibleRows.forEach((t) => {
+    const cat = normalizeCategory(t.category);
     const row = document.createElement("tr");
+
+    if (editingIndex === t.originalIndex) {
+      const dateTd = document.createElement("td");
+      const dateEdit = document.createElement("input");
+      dateEdit.type = "date";
+      dateEdit.className = "inline-input edit-date";
+      dateEdit.value = t.date;
+      dateTd.appendChild(dateEdit);
+
+      const descTd = document.createElement("td");
+      const descEdit = document.createElement("input");
+      descEdit.className = "inline-input edit-desc";
+      descEdit.value = t.desc;
+      descTd.appendChild(descEdit);
+
+      const catTd = document.createElement("td");
+      const catEdit = document.createElement("input");
+      catEdit.className = "inline-input edit-cat";
+      catEdit.value = cat;
+      catTd.appendChild(catEdit);
+
+      const amountTd = document.createElement("td");
+      const group = document.createElement("div");
+      group.className = "inline-amount-group";
+
+      const typeEdit = document.createElement("select");
+      typeEdit.className = "inline-input edit-type";
+      typeEdit.innerHTML = `
+        <option value="expense" ${t.type === "expense" ? "selected" : ""}>-</option>
+        <option value="income" ${t.type === "income" ? "selected" : ""}>+</option>
+      `;
+
+      const amountEdit = document.createElement("input");
+      amountEdit.type = "number";
+      amountEdit.min = "1";
+      amountEdit.className = "inline-input edit-amount";
+      amountEdit.value = t.amount;
+
+      group.append(typeEdit, amountEdit);
+      amountTd.appendChild(group);
+
+      const actionTd = document.createElement("td");
+      const actionBox = document.createElement("div");
+      actionBox.className = "row-actions";
+
+      const saveBtn = document.createElement("button");
+      saveBtn.className = "icon-btn save-btn";
+      saveBtn.dataset.index = t.originalIndex;
+      saveBtn.title = "Save";
+      saveBtn.textContent = "✓";
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.className = "icon-btn cancel-btn";
+      cancelBtn.title = "Cancel";
+      cancelBtn.textContent = "↩";
+
+      actionBox.append(saveBtn, cancelBtn);
+      actionTd.appendChild(actionBox);
+
+      row.append(dateTd, descTd, catTd, amountTd, actionTd);
+      list.appendChild(row);
+      return;
+    }
 
     const dateCell = document.createElement("td");
     dateCell.textContent = t.date;
@@ -150,11 +234,23 @@ function render() {
     amountCell.textContent = `${t.type === "income" ? "+" : "-"}${formatCurrency(t.amount)}`;
 
     const actionCell = document.createElement("td");
+    const actionBox = document.createElement("div");
+    actionBox.className = "row-actions";
+
+    const editButton = document.createElement("button");
+    editButton.className = "icon-btn edit-btn";
+    editButton.dataset.index = t.originalIndex;
+    editButton.title = "Edit";
+    editButton.textContent = "✎";
+
     const deleteButton = document.createElement("button");
-    deleteButton.className = "del";
+    deleteButton.className = "icon-btn del";
     deleteButton.dataset.index = t.originalIndex;
+    deleteButton.title = "Delete";
     deleteButton.textContent = "✕";
-    actionCell.appendChild(deleteButton);
+
+    actionBox.append(editButton, deleteButton);
+    actionCell.appendChild(actionBox);
 
     row.append(dateCell, descCell, categoryCell, amountCell, actionCell);
     list.appendChild(row);
@@ -189,6 +285,12 @@ form.addEventListener("submit", (e) => {
 monthFilter.addEventListener("change", (e) => {
   activeMonth = e.target.value;
   activeCategory = null;
+  editingIndex = null;
+  render();
+});
+
+searchInput.addEventListener("input", (e) => {
+  searchQuery = e.target.value.trim();
   render();
 });
 
@@ -207,8 +309,48 @@ clearFilterBtn.addEventListener("click", () => {
 });
 
 list.addEventListener("click", (e) => {
-  if (e.target.classList.contains("del")) {
-    transactions.splice(Number(e.target.dataset.index), 1);
+  const target = e.target;
+
+  if (target.classList.contains("edit-btn")) {
+    editingIndex = Number(target.dataset.index);
+    render();
+    return;
+  }
+
+  if (target.classList.contains("cancel-btn")) {
+    editingIndex = null;
+    render();
+    return;
+  }
+
+  if (target.classList.contains("save-btn")) {
+    const idx = Number(target.dataset.index);
+    const row = target.closest("tr");
+    const newDate = row.querySelector(".edit-date").value;
+    const newDesc = row.querySelector(".edit-desc").value.trim();
+    const newCat = row.querySelector(".edit-cat").value.trim();
+    const newType = row.querySelector(".edit-type").value;
+    const newAmount = parseFloat(row.querySelector(".edit-amount").value);
+
+    if (newDesc && newCat && !isNaN(newAmount) && newAmount > 0) {
+      transactions[idx] = {
+        date: newDate || transactions[idx].date,
+        desc: newDesc,
+        category: normalizeCategory(newCat),
+        type: newType,
+        amount: newAmount
+      };
+      editingIndex = null;
+      save();
+      render();
+    }
+    return;
+  }
+
+  if (target.classList.contains("del")) {
+    const idx = Number(target.dataset.index);
+    if (editingIndex === idx) editingIndex = null;
+    transactions.splice(idx, 1);
     save();
     render();
   }

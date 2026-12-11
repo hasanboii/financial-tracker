@@ -1,63 +1,28 @@
 # Financial Tracker
 
-A simple, browser-based app for tracking income and expenses. It shows your total income, total expenses, and current balance, and saves everything in your browser so your data is still there after you close the page.
+A lightweight, responsive personal finance dashboard built with vanilla HTML, CSS, and JavaScript. Designed for fast daily tracking of income, expenses, and category-level spending habits without external frameworks or backend dependencies.
 
-**Live demo:** https://hasanboii.github.io/financial-tracker/
+**Live Demo:** https://hasanboii.github.io/financial-tracker/
 
-![Financial Tracker screenshot](screenshot.png)
+![Financial Tracker Screenshot](screenshot.png)
 
 ## Features
 
-- Add income and expense transactions with a description, amount, and category
-- Automatic totals for income, expenses, and balance
-- Balance turns green when positive and red when negative
-- Delete any transaction
-- Data is saved automatically using browser local storage
+- **Real-Time Summary Cards:** Automatically calculates total income, expenses, and net balance in Korean Won (`₩`).
+- **Interactive Category Breakdown:** Visualizes expense distribution by category with percentage bars and click-to-filter support.
+- **Monthly & Search Filtering:** Filter transactions by specific months (`YYYY-MM`) or search live across descriptions and categories.
+- **Inline Editing:** Fix typos or update transaction amounts, dates, and categories directly inside the table.
+- **CSV Export:** One-click export with UTF-8 BOM support for clean opening in Excel or Google Sheets.
+- **Local Persistence:** Automatically saves all entries in `localStorage` with timezone-safe local date handling.
 
-## Built With
+## Tech Stack
 
-- HTML5
-- CSS3
-- Vanilla JavaScript (no frameworks or libraries)
+- **HTML5:** Semantic structure with `<datalist>` category autocomplete
+- **CSS3:** Dark glassmorphism UI (`backdrop-filter`), CSS Grid, and Flexbox
+- **JavaScript (ES6+):** DOM manipulation with XSS-safe `textContent` rendering and `localStorage` state management
 
 ## Getting Started
 
 1. Clone the repository:
-
    ```bash
-   git clone https://github.com/hasanboii/financial-tracker.git
-   ```
-
-2. Open the project folder.
-3. Open `index.html` in your browser, or use the Live Server extension in VS Code for automatic reloading.
-
-No installation or build step is needed.
-
-## Project Structure
-
-```
-financial-tracker/
-├── index.html   # Page layout and structure
-├── style.css    # Styling
-└── script.js    # Transaction logic and saving
-```
-
-## How It Works
-
-Each transaction is stored as an object in a JavaScript array. Whenever a transaction is added or deleted, the app saves the array to `localStorage` and redraws the table and summary cards.
-
-## Roadmap
-
-- Category breakdown with totals
-- Monthly view and filter
-- Charts for spending by category
-- Export transactions to CSV
-- Monthly budgets with warnings
-
-## Author
-
-**Hasanboi** - [GitHub](https://github.com/hasanboii)
-
-## License
-
-This project is open source and available under the [MIT License](LICENSE).
+   git clone [https://github.com/hasanboii/financial-tracker.git](https://github.com/hasanboii/financial-tracker.git)
