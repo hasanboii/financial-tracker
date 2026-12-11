@@ -90,7 +90,14 @@ const CHART_PALETTE = [
   "#2dd4bf"
 ];
 
-// DOM Elements
+// DOM Elements — Landing Page & View Switcher
+const landingView = document.getElementById("landing-view");
+const appView = document.getElementById("app-view");
+const backToLandingBtn = document.getElementById("back-to-landing");
+const lpHeroUnlockBtn = document.getElementById("lp-hero-unlock-btn");
+const lpPricingActivateBtn = document.getElementById("lp-pricing-activate-btn");
+
+// DOM Elements — App Workspace
 const sandboxBanner = document.getElementById("sandbox-banner");
 const proBadge = document.getElementById("pro-badge");
 const openUnlockModalBtn = document.getElementById("open-unlock-modal");
@@ -128,6 +135,30 @@ const chartsSection = document.getElementById("charts-section");
 const trendSubtitle = document.getElementById("trend-subtitle");
 
 currencySelect.value = currency;
+
+// ==========================================
+// VIEW NAVIGATION (LANDING <-> WORKSPACE)
+// ==========================================
+function showAppView() {
+  landingView.hidden = true;
+  appView.hidden = false;
+  window.scrollTo({ top: 0, behavior: "instant" });
+  render();
+}
+
+function showLandingView() {
+  appView.hidden = true;
+  landingView.hidden = false;
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+document.querySelectorAll(".launch-demo-btn").forEach((btn) => {
+  btn.addEventListener("click", () => showAppView());
+});
+
+backToLandingBtn.addEventListener("click", () => showLandingView());
+lpHeroUnlockBtn.addEventListener("click", () => openUnlockModal());
+lpPricingActivateBtn.addEventListener("click", () => openUnlockModal());
 
 // ==========================================
 // 2. ANTI-BYPASS LICENSE VERIFICATION (GUMROAD)
@@ -184,6 +215,7 @@ async function activateLicense(key) {
       saveAll();
       applyUnlockUI();
       unlockModal.hidden = true;
+      showAppView();
       showToast("Workspace unlocked! Permanent saving enabled.");
     } else if (data.success && data.uses > MAX_DEVICE_USES) {
       throw new Error(`Activation limit (${MAX_DEVICE_USES} devices) reached for this key.`);
@@ -203,8 +235,12 @@ async function reverifyExistingLicense() {
   if (!licenseRecord?.key || !licenseRecord?.purchaseId) {
     isUnlocked = false;
     applyUnlockUI();
+    showLandingView();
     return;
   }
+
+  // Returning PRO user: jump straight into workspace
+  showAppView();
 
   const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
   if (Date.now() - licenseRecord.verifiedAt < SEVEN_DAYS) {

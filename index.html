@@ -3,180 +3,417 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#090d16">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Financial Tracker</title>
+  <title>Financial Tracker · Your money finally has clarity</title>
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Sandbox Mode Top Banner -->
-  <div id="sandbox-banner" class="sandbox-banner">
-    <div class="sandbox-banner-inner">
-      <span class="sandbox-badge">SANDBOX MODE</span>
-      <span class="sandbox-text">Exploring with sample data — changes reset on refresh until unlocked.</span>
-      <button type="button" id="open-unlock-modal" class="unlock-cta-btn">Claim Workspace</button>
-    </div>
-  </div>
 
-  <div class="container">
-    <header class="top-bar">
-      <div>
-        <div class="title-row">
-          <h1>Financial Tracker</h1>
-          <span id="pro-badge" class="pro-badge" hidden>PRO WORKSPACE</span>
+  <!-- =========================================================
+       PUBLIC MARKETING LANDING PAGE (COPILOT MONEY INSPIRED)
+       ========================================================= -->
+  <div id="landing-view" class="landing-view">
+    <nav class="lp-nav">
+      <div class="lp-nav-inner">
+        <a href="#" class="lp-brand">
+          <span class="lp-logo-dot"></span>
+          <span>Financial Tracker</span>
+        </a>
+        <div class="lp-nav-links">
+          <a href="#features">Features</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#pricing">Pricing</a>
         </div>
-        <p class="subtitle">Personal income, budgets &amp; category analytics</p>
+        <div class="lp-nav-actions">
+          <button type="button" class="lp-btn-ghost launch-demo-btn">Try Live Demo</button>
+          <a href="#pricing" class="lp-btn-primary">Get Started</a>
+        </div>
       </div>
-      <div class="controls">
-        <button type="button" id="install-app" class="install-btn" hidden>Install App</button>
-        <select id="currency-select" aria-label="Select currency">
-          <option value="USD">$ USD</option>
-          <option value="KRW">₩ KRW</option>
-          <option value="EUR">€ EUR</option>
-          <option value="UZS">so'm UZS</option>
-        </select>
-        <select id="month-filter" aria-label="Filter by month">
-          <option value="all">All Months</option>
-        </select>
-        <div class="data-menu">
-          <button type="button" id="export-csv" class="secondary-btn gated-btn" title="Export CSV">
-            <span class="lock-icon">🔒</span> Export CSV
-          </button>
-          <button type="button" id="backup-json" class="secondary-btn gated-btn" title="Download full backup">
-            <span class="lock-icon">🔒</span> Backup
-          </button>
-          <button type="button" id="restore-json" class="secondary-btn gated-btn" title="Restore from JSON backup">
-            <span class="lock-icon">🔒</span> Restore
-          </button>
-          <button type="button" id="wipe-data-btn" class="danger-outline-btn gated-btn" title="Clear sample data and start fresh">
-            <span class="lock-icon">🔒</span> Wipe Data
-          </button>
-          <input type="file" id="restore-file" accept=".json" hidden>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="lp-hero">
+      <div class="lp-pill">
+        <span class="lp-pill-tag">NEW</span>
+        <span>Offline PWA · USD, UZS, KRW &amp; EUR</span>
+      </div>
+      <h1 class="lp-hero-title">Your money finally has clarity.</h1>
+      <p class="lp-hero-sub">
+        The personal finance tracker that coordinates your income, monthly budgets, and category analytics—with zero subscriptions and 100% on-device privacy.
+      </p>
+      <div class="lp-hero-ctas">
+        <button type="button" class="lp-btn-primary lp-btn-lg launch-demo-btn">
+          Launch Interactive Demo
+        </button>
+        <button type="button" id="lp-hero-unlock-btn" class="lp-btn-secondary lp-btn-lg">
+          Activate License Key
+        </button>
+      </div>
+      <p class="lp-hero-meta">No account required · Works offline on iPhone, Android &amp; Desktop</p>
+
+      <!-- Copilot-style Dashboard Preview Mockup -->
+      <div class="lp-showcase-wrap">
+        <div class="lp-showcase-card">
+          <div class="lp-window-bar">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+            <span class="lp-window-title">Financial Tracker — Monthly Pacing</span>
+            <span class="lp-window-badge">LIVE PREVIEW</span>
+          </div>
+
+          <div class="lp-mock-metrics">
+            <div class="lp-mock-stat">
+              <span class="label">MONTHLY INCOME</span>
+              <span class="val green">$5,150.00</span>
+            </div>
+            <div class="lp-mock-stat">
+              <span class="label">TOTAL SPENT</span>
+              <span class="val red">$1,929.50</span>
+            </div>
+            <div class="lp-mock-stat">
+              <span class="label">LEFT TO BUDGET</span>
+              <span class="val blue">$3,220.50</span>
+            </div>
+          </div>
+
+          <div class="lp-mock-bars">
+            <div class="lp-mock-row">
+              <div class="lp-mock-row-top">
+                <span>🏠 Housing</span>
+                <span class="muted">$1,350 / $1,400 · <strong>$50 left</strong></span>
+              </div>
+              <div class="lp-mock-track"><div class="lp-mock-fill blue" style="width: 96%;"></div></div>
+            </div>
+            <div class="lp-mock-row">
+              <div class="lp-mock-row-top">
+                <span>🥑 Grocery</span>
+                <span class="muted">$383.50 / $450 · <strong>$66.50 left</strong></span>
+              </div>
+              <div class="lp-mock-track"><div class="lp-mock-fill green" style="width: 85%;"></div></div>
+            </div>
+            <div class="lp-mock-row">
+              <div class="lp-mock-row-top">
+                <span>🍽️ Dining</span>
+                <span class="muted">$112 / $250 · <strong>$138 left</strong></span>
+              </div>
+              <div class="lp-mock-track"><div class="lp-mock-fill cyan" style="width: 45%;"></div></div>
+            </div>
+          </div>
+
+          <div class="lp-showcase-footer">
+            <span>Want to add transactions, test budgets, and switch currencies live?</span>
+            <button type="button" class="lp-link-btn launch-demo-btn">Open Interactive Sandbox →</button>
+          </div>
         </div>
       </div>
     </header>
 
-    <div class="summary">
-      <div class="card">
-        <h3>Income</h3>
-        <p class="income" id="income">$0.00</p>
+    <!-- Multi-Currency & Platform Ticker -->
+    <section class="lp-ticker-section" aria-label="Supported currencies and features">
+      <p class="lp-ticker-label">BUILT FOR GLOBAL &amp; LOCAL WORKFLOWS</p>
+      <div class="lp-ticker-grid">
+        <span>$ USD Dollar</span>
+        <span>so'm UZS Sum</span>
+        <span>₩ KRW Won</span>
+        <span>€ EUR Euro</span>
+        <span>📊 Chart.js Analytics</span>
+        <span>📑 Excel CSV Export</span>
+        <span>🔄 JSON Backup</span>
+        <span>📱 Offline PWA</span>
       </div>
-      <div class="card">
-        <h3>Expenses</h3>
-        <p class="expense" id="expenses">$0.00</p>
+    </section>
+
+    <!-- Bento Features Section -->
+    <section id="features" class="lp-section">
+      <div class="lp-section-head">
+        <span class="lp-eyebrow">ALL YOUR MONEY, IN ONE PLACE</span>
+        <h2>Designed for speed, clarity, and daily momentum.</h2>
+        <p>Track spending, monthly budgets, recurring bills, and net cash flow without spreadsheets or bank-sync headaches.</p>
       </div>
-      <div class="card">
-        <h3>Balance</h3>
-        <p id="balance">$0.00</p>
+
+      <div class="lp-bento-grid">
+        <div class="lp-bento-card lp-bento-wide">
+          <div class="lp-bento-icon">📈</div>
+          <h3>Cash Flow &amp; Spending Share Analytics</h3>
+          <p>Visualize daily and monthly income vs. expenses alongside interactive category breakdowns. Click any category bar to filter your ledger instantly.</p>
+        </div>
+
+        <div class="lp-bento-card">
+          <div class="lp-bento-icon">⚡</div>
+          <h3>1-Click Recurring Templates</h3>
+          <p>Save rent, salary, or subscriptions as templates and log them for today in a single tap.</p>
+        </div>
+
+        <div class="lp-bento-card">
+          <div class="lp-bento-icon">🎯</div>
+          <h3>Smart Category Budgets</h3>
+          <p>Set monthly spending caps per category with automatic 80% warning and over-limit indicators.</p>
+        </div>
+
+        <div class="lp-bento-card">
+          <div class="lp-bento-icon">💱</div>
+          <h3>Instant Multi-Currency</h3>
+          <p>Switch seamlessly between USD ($), UZS (so'm), KRW (₩), and EUR (€) with localized formatting.</p>
+        </div>
+
+        <div class="lp-bento-card lp-bento-wide">
+          <div class="lp-bento-icon">📥</div>
+          <h3>Excel CSV Exports &amp; Full JSON Backups</h3>
+          <p>Own your financial records forever. Export clean UTF-8 spreadsheets for Excel or download complete JSON snapshots to restore on any device.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Privacy First Section -->
+    <section id="privacy" class="lp-section">
+      <div class="lp-privacy-box">
+        <span class="lp-eyebrow">PRIVACY FIRST</span>
+        <h2>Your financial data never leaves your device.</h2>
+        <p>We never ask for bank passwords, never sell your data, and never show ads. Everything is stored locally in your browser.</p>
+        <div class="lp-privacy-pills">
+          <div class="lp-p-item"><strong>100% Local</strong><span>Stored in your browser</span></div>
+          <div class="lp-p-item"><strong>Zero Bank Logins</strong><span>No third-party aggregators</span></div>
+          <div class="lp-p-item"><strong>Works Offline</strong><span>Installable PWA app</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- One Simple Plan Pricing Section -->
+    <section id="pricing" class="lp-section">
+      <div class="lp-section-head">
+        <span class="lp-eyebrow">PRICING</span>
+        <h2>One simple plan.</h2>
+        <p>No tiers, no monthly subscriptions, no recurring fees. Pay once and own your private workspace for life.</p>
+      </div>
+
+      <div class="lp-pricing-card">
+        <div class="lp-pricing-badge">LIFETIME PERSONAL LICENSE</div>
+        <div class="lp-price-row">
+          <div class="lp-price-main">$9 <span class="lp-price-term">one-time</span></div>
+          <div class="lp-price-alt">or <strong>79,000 so'm</strong> via Click / Payme / Uzcard</div>
+        </div>
+
+        <ul class="lp-price-perks">
+          <li>✓ Permanent browser storage (never resets on refresh)</li>
+          <li>✓ Unlimited Excel CSV exports &amp; full JSON backups</li>
+          <li>✓ One-click "Wipe Data" to clear sample entries</li>
+          <li>✓ Multi-currency support (USD, UZS, KRW, EUR)</li>
+          <li>✓ Offline PWA installation for iPhone, Android &amp; PC (up to 3 devices)</li>
+        </ul>
+
+        <div class="lp-price-ctas">
+          <a
+            href="https://t.me/UM_Xasan?text=Hi!%20I%20want%20to%20buy%20a%20Financial%20Tracker%20Lifetime%20License%20(UZS)."
+            target="_blank"
+            rel="noopener noreferrer"
+            class="checkout-btn"
+          >
+            Pay via Click / Payme / Uzcard — 79,000 so'm
+          </a>
+          <a
+            href="https://rahmatov0.gumroad.com/l/gyreh"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="secondary-checkout-btn"
+          >
+            International Card (Visa / Mastercard) — $9
+          </a>
+        </div>
+
+        <div class="lp-price-footer">
+          <button type="button" id="lp-pricing-activate-btn" class="lp-link-btn">
+            Already have a license key? Activate here →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="lp-footer">
+      <div class="lp-footer-inner">
+        <span>© 2026 Financial Tracker. Built for private personal finance.</span>
+        <button type="button" class="lp-link-btn launch-demo-btn">Open App →</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       INTERACTIVE FINANCIAL TRACKER WORKSPACE
+       ========================================================= -->
+  <div id="app-view" class="app-view" hidden>
+    <!-- Sandbox Mode Top Banner -->
+    <div id="sandbox-banner" class="sandbox-banner">
+      <div class="sandbox-banner-inner">
+        <span class="sandbox-badge">SANDBOX MODE</span>
+        <span class="sandbox-text">Exploring with sample data — changes reset on refresh until unlocked.</span>
+        <button type="button" id="open-unlock-modal" class="unlock-cta-btn">Claim Workspace</button>
       </div>
     </div>
 
-    <form id="form" class="entry-form">
-      <div class="form-grid">
-        <input id="date" type="date" required>
-        <input id="desc" placeholder="Description (e.g., Freelance payout)" required>
-        <input id="amount" type="number" step="any" min="0.01" placeholder="Amount" required>
-        <select id="type">
-          <option value="expense">Expense</option>
-          <option value="income">Income</option>
-        </select>
-        <input id="category" list="category-options" placeholder="Category" required>
-        <datalist id="category-options">
-          <option value="Salary">
-          <option value="Freelance">
-          <option value="Housing">
-          <option value="Transportation">
-          <option value="Grocery">
-          <option value="Dining">
-          <option value="Fitness">
-        </datalist>
-        <button type="submit">Add</button>
-      </div>
-      <div class="form-footer">
-        <label class="checkbox-label">
-          <input type="checkbox" id="is-recurring">
-          <span>Save as monthly recurring template</span>
-        </label>
-      </div>
-    </form>
+    <div class="container">
+      <header class="top-bar">
+        <div>
+          <div class="title-row">
+            <button type="button" id="back-to-landing" class="secondary-btn back-home-btn" title="Back to Landing Page">
+              ← Overview
+            </button>
+            <h1>Financial Tracker</h1>
+            <span id="pro-badge" class="pro-badge" hidden>PRO WORKSPACE</span>
+          </div>
+          <p class="subtitle">Personal income, budgets &amp; category analytics</p>
+        </div>
+        <div class="controls">
+          <button type="button" id="install-app" class="install-btn" hidden>Install App</button>
+          <select id="currency-select" aria-label="Select currency">
+            <option value="USD">$ USD</option>
+            <option value="KRW">₩ KRW</option>
+            <option value="EUR">€ EUR</option>
+            <option value="UZS">so'm UZS</option>
+          </select>
+          <select id="month-filter" aria-label="Filter by month">
+            <option value="all">All Months</option>
+          </select>
+          <div class="data-menu">
+            <button type="button" id="export-csv" class="secondary-btn gated-btn" title="Export CSV">
+              <span class="lock-icon">🔒</span> Export CSV
+            </button>
+            <button type="button" id="backup-json" class="secondary-btn gated-btn" title="Download full backup">
+              <span class="lock-icon">🔒</span> Backup
+            </button>
+            <button type="button" id="restore-json" class="secondary-btn gated-btn" title="Restore from JSON backup">
+              <span class="lock-icon">🔒</span> Restore
+            </button>
+            <button type="button" id="wipe-data-btn" class="danger-outline-btn gated-btn" title="Clear sample data and start fresh">
+              <span class="lock-icon">🔒</span> Wipe Data
+            </button>
+            <input type="file" id="restore-file" accept=".json" hidden>
+          </div>
+        </div>
+      </header>
 
-    <section class="recurring-bar" id="recurring-section" hidden>
-      <div class="recurring-header">
-        <h2>Quick Log Recurring</h2>
-        <span class="hint">Click to log for today</span>
-      </div>
-      <div id="recurring-list" class="recurring-chips"></div>
-    </section>
-
-    <section class="charts-grid" id="charts-section">
-      <div class="chart-card">
-        <div class="chart-header">
-          <h2>Cash Flow Overview</h2>
-          <span class="hint" id="trend-subtitle">Income vs. Expenses</span>
+      <div class="summary">
+        <div class="card">
+          <h3>Income</h3>
+          <p class="income" id="income">$0.00</p>
         </div>
-        <div class="canvas-wrap">
-          <canvas id="trend-chart"></canvas>
+        <div class="card">
+          <h3>Expenses</h3>
+          <p class="expense" id="expenses">$0.00</p>
         </div>
-      </div>
-      <div class="chart-card">
-        <div class="chart-header">
-          <h2>Spending Share</h2>
-          <span class="hint">By category</span>
-        </div>
-        <div class="canvas-wrap">
-          <canvas id="category-chart"></canvas>
-        </div>
-      </div>
-    </section>
-
-    <section class="breakdown" id="breakdown-section">
-      <div class="breakdown-header">
-        <h2>Expense Breakdown &amp; Budgets</h2>
-        <div class="breakdown-actions">
-          <button type="button" id="toggle-budgets" class="clear-btn">Set Budgets</button>
-          <button type="button" id="clear-filter" class="clear-btn" hidden>Show All</button>
+        <div class="card">
+          <h3>Balance</h3>
+          <p id="balance">$0.00</p>
         </div>
       </div>
 
-      <div id="budget-editor" class="budget-editor" hidden>
-        <p class="hint">Set monthly spending limits per category (leave blank or 0 to remove limit):</p>
-        <div id="budget-inputs" class="budget-inputs"></div>
-        <button type="button" id="save-budgets" class="primary-small-btn">Save Limits</button>
+      <form id="form" class="entry-form">
+        <div class="form-grid">
+          <input id="date" type="date" required>
+          <input id="desc" placeholder="Description (e.g., Freelance payout)" required>
+          <input id="amount" type="number" step="any" min="0.01" placeholder="Amount" required>
+          <select id="type">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+          <input id="category" list="category-options" placeholder="Category" required>
+          <datalist id="category-options">
+            <option value="Salary">
+            <option value="Freelance">
+            <option value="Housing">
+            <option value="Transportation">
+            <option value="Grocery">
+            <option value="Dining">
+            <option value="Fitness">
+          </datalist>
+          <button type="submit">Add</button>
+        </div>
+        <div class="form-footer">
+          <label class="checkbox-label">
+            <input type="checkbox" id="is-recurring">
+            <span>Save as monthly recurring template</span>
+          </label>
+        </div>
+      </form>
+
+      <section class="recurring-bar" id="recurring-section" hidden>
+        <div class="recurring-header">
+          <h2>Quick Log Recurring</h2>
+          <span class="hint">Click to log for today</span>
+        </div>
+        <div id="recurring-list" class="recurring-chips"></div>
+      </section>
+
+      <section class="charts-grid" id="charts-section">
+        <div class="chart-card">
+          <div class="chart-header">
+            <h2>Cash Flow Overview</h2>
+            <span class="hint" id="trend-subtitle">Income vs. Expenses</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="trend-chart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <h2>Spending Share</h2>
+            <span class="hint">By category</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="category-chart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="breakdown" id="breakdown-section">
+        <div class="breakdown-header">
+          <h2>Expense Breakdown &amp; Budgets</h2>
+          <div class="breakdown-actions">
+            <button type="button" id="toggle-budgets" class="clear-btn">Set Budgets</button>
+            <button type="button" id="clear-filter" class="clear-btn" hidden>Show All</button>
+          </div>
+        </div>
+
+        <div id="budget-editor" class="budget-editor" hidden>
+          <p class="hint">Set monthly spending limits per category (leave blank or 0 to remove limit):</p>
+          <div id="budget-inputs" class="budget-inputs"></div>
+          <button type="button" id="save-budgets" class="primary-small-btn">Save Limits</button>
+        </div>
+
+        <div id="breakdown-list" class="breakdown-list"></div>
+      </section>
+
+      <div class="table-toolbar">
+        <h2>Transactions</h2>
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="Search description or category..."
+          aria-label="Search transactions"
+        >
       </div>
 
-      <div id="breakdown-list" class="breakdown-list"></div>
-    </section>
-
-    <div class="table-toolbar">
-      <h2>Transactions</h2>
-      <input
-        type="search"
-        id="search-input"
-        class="search-input"
-        placeholder="Search description or category..."
-        aria-label="Search transactions"
-      >
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Description</th>
-            <th>Category</th>
-            <th>Amount</th>
-            <th class="actions-col">Actions</th>
-          </tr>
-        </thead>
-        <tbody id="list"></tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th>Amount</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="list"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
-<!-- License Activation Modal -->
+  <!-- License Activation Modal -->
   <div id="unlock-modal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <button type="button" id="close-modal" class="modal-close" aria-label="Close">✕</button>
