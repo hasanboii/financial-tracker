@@ -778,7 +778,30 @@ th {
 .checkout-btn:hover {
   opacity: 0.93;
 }
+.checkout-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
 
+.secondary-checkout-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 0.68rem 1rem;
+  border-radius: 10px;
+  transition: background 0.15s ease;
+}
+
+.secondary-checkout-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
 .divider {
   display: flex;
   align-items: center;

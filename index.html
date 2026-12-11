@@ -176,32 +176,44 @@
     </div>
   </div>
 
-  <!-- License Activation Modal -->
+<!-- License Activation Modal -->
   <div id="unlock-modal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <button type="button" id="close-modal" class="modal-close" aria-label="Close">✕</button>
       <span class="modal-eyebrow">LIFETIME PERSONAL LICENSE</span>
       <h2 id="modal-title">Claim Your Private Workspace</h2>
       <p class="modal-desc">
-        Unlock permanent browser storage, unlimited CSV &amp; JSON backups, and one-click sample data clearing. One-time payment—no monthly subscription.
+        Unlock permanent browser storage, unlimited Excel CSV exports, full JSON backups, and one-click sample data clearing. One-time payment—no monthly fees.
       </p>
 
       <ul class="perks-list">
-        <li>✓ Permanent local persistence (never resets on refresh)</li>
-        <li>✓ One-click "Wipe Sample Data" to start your real ledger</li>
-        <li>✓ Unlimited Excel CSV exports &amp; JSON backup/restore</li>
-        <li>✓ Offline PWA mobile &amp; desktop installation</li>
+        <li>✓ Permanent local storage (never resets on refresh)</li>
+        <li>✓ One-click "Wipe Data" to clear sample entries</li>
+        <li>✓ Multi-currency support (USD, UZS, KRW, EUR)</li>
+        <li>✓ Offline PWA installation for iPhone, Android &amp; PC</li>
       </ul>
 
-      <a
-        id="checkout-link"
-        href="https://yourstore.lemonsqueezy.com/checkout"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="checkout-btn"
-      >
-        Get Lifetime License — $19
-      </a>
+      <div class="checkout-stack">
+        <a
+          id="uzb-checkout-link"
+          href="https://t.me/UM_Xasan?text=Hi!%20I%20want%20to%20buy%20a%20Financial%20Tracker%20Lifetime%20License%20(UZS)."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="checkout-btn"
+        >
+          Pay via Click / Payme / Uzcard — 79,000 so'm
+        </a>
+
+        <a
+          id="checkout-link"
+          href="https://rahmatov0.gumroad.com/l/gyreh"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="secondary-checkout-btn"
+        >
+          International Card (Visa / Mastercard) — $9
+        </a>
+      </div>
 
       <div class="divider"><span>Already have a license key?</span></div>
 
@@ -209,7 +221,7 @@
         <input
           type="text"
           id="license-key-input"
-          placeholder="Paste license key (e.g., 38b1460a-5104-4067-a91d-...)"
+          placeholder="Paste your license key here..."
           required
         >
         <button type="submit" id="activate-btn">Activate</button>

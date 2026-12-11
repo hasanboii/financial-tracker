@@ -1,15 +1,23 @@
 // ==========================================
-// 1. LICENSE & SANDBOX CONFIGURATION
+// 1. LICENSE & SANDBOX CONFIGURATION (GUMROAD)
 // ==========================================
-// Replace with your LemonSqueezy Store ID (optional check) & Checkout URL
-const LEMONSQUEEZY_ACTIVATE_URL = "https://api.lemonsqueezy.com/v1/licenses/activate";
-const LEMONSQUEEZY_VALIDATE_URL = "https://api.lemonsqueezy.com/v1/licenses/validate";
-const LICENSE_STORAGE_KEY = "fintracker_license_v1";
+const GUMROAD_PRODUCT_ID = "M1kFp3kKl5Gaz6U-dl7E8g==";
+const GUMROAD_VERIFY_URL = "https://api.gumroad.com/v2/licenses/verify";
+const LICENSE_STORAGE_KEY = "fintracker_gumroad_license_v1";
+const MAX_DEVICE_USES = 3;
 
 let isUnlocked = false;
 let licenseRecord = JSON.parse(localStorage.getItem(LICENSE_STORAGE_KEY)) || null;
 
-// Curated sample data so visitors experience full charts & budgets immediately
+function isUzbekistanUser() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    return tz === "Asia/Tashkent" || tz === "Asia/Samarkand";
+  } catch {
+    return false;
+  }
+}
+
 function buildSampleData() {
   const now = new Date();
   const y = now.getFullYear();
@@ -18,35 +26,37 @@ function buildSampleData() {
   const yPrev = prevDate.getFullYear();
   const mPrev = String(prevDate.getMonth() + 1).padStart(2, "0");
 
+  const inUzb = isUzbekistanUser();
+  const mult = inUzb ? 12800 : 1;
+
   return {
-    currency: "USD",
+    currency: inUzb ? "UZS" : "USD",
     budgets: {
-      Housing: 1400,
-      Grocery: 450,
-      Dining: 250,
-      Transportation: 200
+      Housing: 1400 * mult,
+      Grocery: 450 * mult,
+      Dining: 250 * mult,
+      Transportation: 200 * mult
     },
     recurringTemplates: [
-      { desc: "Monthly Apartment Rent", amount: 1350, type: "expense", category: "Housing" },
-      { desc: "Client Retainer Payout", amount: 2400, type: "income", category: "Freelance" }
+      { desc: "Monthly Apartment Rent", amount: 1350 * mult, type: "expense", category: "Housing" },
+      { desc: "Client Retainer Payout", amount: 2400 * mult, type: "income", category: "Freelance" }
     ],
     transactions: [
-      { date: `${y}-${mCurr}-01`, desc: "Product Design Salary", amount: 4200, type: "income", category: "Salary" },
-      { date: `${y}-${mCurr}-02`, desc: "Monthly Apartment Rent", amount: 1350, type: "expense", category: "Housing" },
-      { date: `${y}-${mCurr}-04`, desc: "Trader Joe's Weekly Haul", amount: 168.5, type: "expense", category: "Grocery" },
-      { date: `${y}-${mCurr}-06`, desc: "Metro Pass & Fuel", amount: 84, type: "expense", category: "Transportation" },
-      { date: `${y}-${mCurr}-08`, desc: "Sushi Dinner with Team", amount: 112, type: "expense", category: "Dining" },
-      { date: `${y}-${mCurr}-10`, desc: "Whole Foods Produce", amount: 215, type: "expense", category: "Grocery" },
-      { date: `${y}-${mCurr}-11`, desc: "UI Audit Consulting", amount: 950, type: "income", category: "Freelance" },
-      { date: `${yPrev}-${mPrev}-01`, desc: "Product Design Salary", amount: 4200, type: "income", category: "Salary" },
-      { date: `${yPrev}-${mPrev}-02`, desc: "Monthly Apartment Rent", amount: 1350, type: "expense", category: "Housing" },
-      { date: `${yPrev}-${mPrev}-12`, desc: "Groceries & Household", amount: 390, type: "expense", category: "Grocery" },
-      { date: `${yPrev}-${mPrev}-19`, desc: "Flight & Transit", amount: 240, type: "expense", category: "Transportation" }
+      { date: `${y}-${mCurr}-01`, desc: "Product Design Salary", amount: 4200 * mult, type: "income", category: "Salary" },
+      { date: `${y}-${mCurr}-02`, desc: "Monthly Apartment Rent", amount: 1350 * mult, type: "expense", category: "Housing" },
+      { date: `${y}-${mCurr}-04`, desc: "Weekly Supermarket Haul", amount: (inUzb ? 168 : 168.5) * mult, type: "expense", category: "Grocery" },
+      { date: `${y}-${mCurr}-06`, desc: "Metro Pass & Fuel", amount: 84 * mult, type: "expense", category: "Transportation" },
+      { date: `${y}-${mCurr}-08`, desc: "Dinner with Team", amount: 112 * mult, type: "expense", category: "Dining" },
+      { date: `${y}-${mCurr}-10`, desc: "Fresh Produce & Groceries", amount: 215 * mult, type: "expense", category: "Grocery" },
+      { date: `${y}-${mCurr}-11`, desc: "UI Audit Consulting", amount: 950 * mult, type: "income", category: "Freelance" },
+      { date: `${yPrev}-${mPrev}-01`, desc: "Product Design Salary", amount: 4200 * mult, type: "income", category: "Salary" },
+      { date: `${yPrev}-${mPrev}-02`, desc: "Monthly Apartment Rent", amount: 1350 * mult, type: "expense", category: "Housing" },
+      { date: `${yPrev}-${mPrev}-12`, desc: "Groceries & Household", amount: 390 * mult, type: "expense", category: "Grocery" },
+      { date: `${yPrev}-${mPrev}-19`, desc: "Intercity Transit", amount: 240 * mult, type: "expense", category: "Transportation" }
     ]
   };
 }
 
-// Load real user data only if a license record exists; otherwise load in-memory sample data
 const initialSample = buildSampleData();
 let transactions = licenseRecord ? JSON.parse(localStorage.getItem("transactions")) || [] : initialSample.transactions;
 let budgets = licenseRecord ? JSON.parse(localStorage.getItem("budgets")) || {} : initialSample.budgets;
@@ -120,10 +130,10 @@ const trendSubtitle = document.getElementById("trend-subtitle");
 currencySelect.value = currency;
 
 // ==========================================
-// 2. ANTI-BYPASS LICENSE VERIFICATION
+// 2. ANTI-BYPASS LICENSE VERIFICATION (GUMROAD)
 // ==========================================
 function applyUnlockUI() {
-  sandboxBanner.hidden = !isUnlocked ? false : true;
+  sandboxBanner.hidden = isUnlocked;
   proBadge.hidden = !isUnlocked;
   document.querySelectorAll(".lock-icon").forEach((el) => {
     el.hidden = isUnlocked;
@@ -146,34 +156,39 @@ async function activateLicense(key) {
   licenseError.hidden = true;
 
   try {
-    const res = await fetch(LEMONSQUEEZY_ACTIVATE_URL, {
+    const res = await fetch(GUMROAD_VERIFY_URL, {
       method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/x-www-form-urlencoded"
-      },
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
+        product_id: GUMROAD_PRODUCT_ID,
         license_key: key,
-        instance_name: navigator.userAgent.slice(0, 60)
+        increment_uses_count: "true"
       })
     });
 
     const data = await res.json();
 
-    if (data.activated && data.license_key?.status === "active") {
+    if (
+      data.success &&
+      !data.purchase?.refunded &&
+      !data.purchase?.chargebacked &&
+      data.uses <= MAX_DEVICE_USES
+    ) {
       isUnlocked = true;
       licenseRecord = {
         key,
-        instanceId: data.instance.id,
+        purchaseId: data.purchase.id,
         verifiedAt: Date.now()
       };
       localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify(licenseRecord));
-      saveAll(); // Persist their current workspace immediately upon unlock
+      saveAll();
       applyUnlockUI();
       unlockModal.hidden = true;
       showToast("Workspace unlocked! Permanent saving enabled.");
+    } else if (data.success && data.uses > MAX_DEVICE_USES) {
+      throw new Error(`Activation limit (${MAX_DEVICE_USES} devices) reached for this key.`);
     } else {
-      throw new Error(data.error || "Invalid or expired license key.");
+      throw new Error(data.message || "Invalid or refunded license key.");
     }
   } catch (err) {
     licenseError.textContent = err.message || "Could not verify key. Check your connection.";
@@ -185,40 +200,35 @@ async function activateLicense(key) {
 }
 
 async function reverifyExistingLicense() {
-  if (!licenseRecord?.key || !licenseRecord?.instanceId) {
+  if (!licenseRecord?.key || !licenseRecord?.purchaseId) {
     isUnlocked = false;
     applyUnlockUI();
     return;
   }
 
-  // Optimistically unlock if verified within the last 7 days (supports offline PWA use)
   const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
   if (Date.now() - licenseRecord.verifiedAt < SEVEN_DAYS) {
     isUnlocked = true;
     applyUnlockUI();
   }
 
-  // Re-validate silently against LemonSqueezy API to block shared/revoked keys
   try {
-    const res = await fetch(LEMONSQUEEZY_VALIDATE_URL, {
+    const res = await fetch(GUMROAD_VERIFY_URL, {
       method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/x-www-form-urlencoded"
-      },
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
+        product_id: GUMROAD_PRODUCT_ID,
         license_key: licenseRecord.key,
-        instance_id: licenseRecord.instanceId
+        increment_uses_count: "false"
       })
     });
     const data = await res.json();
 
-    if (data.valid && data.license_key?.status === "active") {
+    if (data.success && !data.purchase?.refunded && !data.purchase?.chargebacked) {
       isUnlocked = true;
       licenseRecord.verifiedAt = Date.now();
       localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify(licenseRecord));
     } else {
-      // Key was refunded, disabled, or tampered with
       isUnlocked = false;
       localStorage.removeItem(LICENSE_STORAGE_KEY);
     }
@@ -233,7 +243,7 @@ async function reverifyExistingLicense() {
 // 3. PERSISTENCE (GATED IN SANDBOX MODE)
 // ==========================================
 function saveAll() {
-  if (!isUnlocked) return; // Sandbox Mode: in-memory only, resets on refresh
+  if (!isUnlocked) return;
   localStorage.setItem("transactions", JSON.stringify(transactions));
   localStorage.setItem("budgets", JSON.stringify(budgets));
   localStorage.setItem("recurringTemplates", JSON.stringify(recurringTemplates));

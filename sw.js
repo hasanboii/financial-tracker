@@ -1,4 +1,4 @@
-const CACHE_NAME = "fintracker-v3";
+const CACHE_NAME = "fintracker-v4";
 const ASSETS = [
   "./",
   "./index.html",
