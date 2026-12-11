@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Financial Tracker</title>
+  <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,13 +15,25 @@
     <header class="top-bar">
       <div>
         <h1>Financial Tracker</h1>
-        <p class="subtitle">Personal income, expense &amp; category analytics</p>
+        <p class="subtitle">Personal income, budgets &amp; category analytics</p>
       </div>
       <div class="controls">
+        <button type="button" id="install-app" class="install-btn" hidden>Install App</button>
+        <select id="currency-select" aria-label="Select currency">
+          <option value="KRW">₩ KRW</option>
+          <option value="USD">$ USD</option>
+          <option value="EUR">€ EUR</option>
+          <option value="UZS">so'm UZS</option>
+        </select>
         <select id="month-filter" aria-label="Filter by month">
           <option value="all">All Months</option>
         </select>
-        <button type="button" id="export-csv" class="secondary-btn">Export CSV</button>
+        <div class="data-menu">
+          <button type="button" id="export-csv" class="secondary-btn">Export CSV</button>
+          <button type="button" id="backup-json" class="secondary-btn" title="Download full backup">Backup</button>
+          <button type="button" id="restore-json" class="secondary-btn" title="Restore from JSON backup">Restore</button>
+          <input type="file" id="restore-file" accept=".json" hidden>
+        </div>
       </div>
     </header>
 
@@ -36,31 +52,79 @@
       </div>
     </div>
 
-    <form id="form">
-      <input id="date" type="date" required>
-      <input id="desc" placeholder="Description (e.g., LPG full tank)" required>
-      <input id="amount" type="number" step="1" min="1" placeholder="Amount" required>
-      <select id="type">
-        <option value="expense">Expense</option>
-        <option value="income">Income</option>
-      </select>
-      <input id="category" list="category-options" placeholder="Category" required>
-      <datalist id="category-options">
-        <option value="Construction job">
-        <option value="Moving job">
-        <option value="Transportation">
-        <option value="Grocery">
-        <option value="Food">
-        <option value="Gym">
-      </datalist>
-      <button type="submit">Add</button>
+    <form id="form" class="entry-form">
+      <div class="form-grid">
+        <input id="date" type="date" required>
+        <input id="desc" placeholder="Description (e.g., LPG refill)" required>
+        <input id="amount" type="number" step="any" min="0.01" placeholder="Amount" required>
+        <select id="type">
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+        <input id="category" list="category-options" placeholder="Category" required>
+        <datalist id="category-options">
+          <option value="Construction job">
+          <option value="Moving job">
+          <option value="Transportation">
+          <option value="Grocery">
+          <option value="Food">
+          <option value="Gym">
+          <option value="Rent">
+        </datalist>
+        <button type="submit">Add</button>
+      </div>
+      <div class="form-footer">
+        <label class="checkbox-label">
+          <input type="checkbox" id="is-recurring">
+          <span>Save as monthly recurring template</span>
+        </label>
+      </div>
     </form>
+
+    <section class="recurring-bar" id="recurring-section" hidden>
+      <div class="recurring-header">
+        <h2>Quick Log Recurring</h2>
+        <span class="hint">Click to log for today</span>
+      </div>
+      <div id="recurring-list" class="recurring-chips"></div>
+    </section>
+
+    <section class="charts-grid" id="charts-section">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h2>Cash Flow Overview</h2>
+          <span class="hint" id="trend-subtitle">Income vs. Expenses</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="trend-chart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <h2>Spending Share</h2>
+          <span class="hint">By category</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="category-chart"></canvas>
+        </div>
+      </div>
+    </section>
 
     <section class="breakdown" id="breakdown-section">
       <div class="breakdown-header">
-        <h2>Expense Breakdown</h2>
-        <button type="button" id="clear-filter" class="clear-btn" hidden>Show All</button>
+        <h2>Expense Breakdown &amp; Budgets</h2>
+        <div class="breakdown-actions">
+          <button type="button" id="toggle-budgets" class="clear-btn">Set Budgets</button>
+          <button type="button" id="clear-filter" class="clear-btn" hidden>Show All</button>
+        </div>
       </div>
+
+      <div id="budget-editor" class="budget-editor" hidden>
+        <p class="hint">Set monthly spending limits per category (leave blank or 0 to remove limit):</p>
+        <div id="budget-inputs" class="budget-inputs"></div>
+        <button type="button" id="save-budgets" class="primary-small-btn">Save Limits</button>
+      </div>
+
       <div id="breakdown-list" class="breakdown-list"></div>
     </section>
 
@@ -91,6 +155,12 @@
     </div>
   </div>
 
+  <div id="toast" class="toast" hidden>
+    <span id="toast-msg">Transaction deleted</span>
+    <button type="button" id="undo-btn" class="undo-btn">Undo</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

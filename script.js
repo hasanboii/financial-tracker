@@ -1,8 +1,34 @@
 let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+let budgets = JSON.parse(localStorage.getItem("budgets")) || {};
+let recurringTemplates = JSON.parse(localStorage.getItem("recurringTemplates")) || [];
+let currency = localStorage.getItem("currency") || "KRW";
+
 let activeCategory = null;
 let activeMonth = "all";
 let searchQuery = "";
 let editingIndex = null;
+let lastDeleted = null;
+let toastTimer = null;
+let trendChartInstance = null;
+let categoryChartInstance = null;
+let deferredInstallPrompt = null;
+
+const CURRENCY_CONFIG = {
+  KRW: { symbol: "₩", decimals: 0, suffix: false },
+  USD: { symbol: "$", decimals: 2, suffix: false },
+  EUR: { symbol: "€", decimals: 2, suffix: false },
+  UZS: { symbol: " so'm", decimals: 0, suffix: true }
+};
+
+const CHART_PALETTE = [
+  "#38bdf8",
+  "#34d399",
+  "#fbbf24",
+  "#a78bfa",
+  "#f472b6",
+  "#fb923c",
+  "#2dd4bf"
+];
 
 const form = document.getElementById("form");
 const dateInput = document.getElementById("date");
@@ -11,7 +37,47 @@ const breakdownList = document.getElementById("breakdown-list");
 const clearFilterBtn = document.getElementById("clear-filter");
 const monthFilter = document.getElementById("month-filter");
 const searchInput = document.getElementById("search-input");
+const currencySelect = document.getElementById("currency-select");
 const exportCsvBtn = document.getElementById("export-csv");
+const backupJsonBtn = document.getElementById("backup-json");
+const restoreJsonBtn = document.getElementById("restore-json");
+const restoreFileInput = document.getElementById("restore-file");
+const toggleBudgetsBtn = document.getElementById("toggle-budgets");
+const budgetEditor = document.getElementById("budget-editor");
+const budgetInputs = document.getElementById("budget-inputs");
+const saveBudgetsBtn = document.getElementById("save-budgets");
+const recurringSection = document.getElementById("recurring-section");
+const recurringList = document.getElementById("recurring-list");
+const toast = document.getElementById("toast");
+const toastMsg = document.getElementById("toast-msg");
+const undoBtn = document.getElementById("undo-btn");
+const installAppBtn = document.getElementById("install-app");
+const chartsSection = document.getElementById("charts-section");
+const trendSubtitle = document.getElementById("trend-subtitle");
+
+currencySelect.value = currency;
+
+// Register Service Worker for PWA Offline Support
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+// Capture PWA Install Prompt
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  installAppBtn.hidden = false;
+});
+
+installAppBtn.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installAppBtn.hidden = true;
+});
 
 function getLocalDate() {
   const now = new Date();
@@ -21,18 +87,36 @@ function getLocalDate() {
 
 dateInput.value = getLocalDate();
 
-function save() {
+function saveAll() {
   localStorage.setItem("transactions", JSON.stringify(transactions));
+  localStorage.setItem("budgets", JSON.stringify(budgets));
+  localStorage.setItem("recurringTemplates", JSON.stringify(recurringTemplates));
+  localStorage.setItem("currency", currency);
 }
 
 function formatCurrency(value) {
-  return "₩" + Math.round(value).toLocaleString();
+  const cfg = CURRENCY_CONFIG[currency] || CURRENCY_CONFIG.KRW;
+  const formatted = Number(value).toLocaleString(undefined, {
+    minimumFractionDigits: cfg.decimals,
+    maximumFractionDigits: cfg.decimals
+  });
+  return cfg.suffix ? `${formatted}${cfg.symbol}` : `${cfg.symbol}${formatted}`;
 }
 
 function normalizeCategory(raw) {
   const clean = raw.trim();
   if (!clean) return "Uncategorized";
   return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
+}
+
+function showToast(message) {
+  toastMsg.textContent = message;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+    lastDeleted = null;
+  }, 5000);
 }
 
 function updateMonthOptions() {
@@ -55,6 +139,188 @@ function updateMonthOptions() {
   }
 }
 
+function renderCharts(monthFiltered, categoryTotals) {
+  if (typeof Chart === "undefined") {
+    chartsSection.hidden = true;
+    return;
+  }
+  chartsSection.hidden = false;
+
+  // 1. Trend Bar Chart (group by day if single month selected, else by month)
+  const sliceLen = activeMonth === "all" ? 7 : 10;
+  trendSubtitle.textContent =
+    activeMonth === "all" ? "Monthly Income vs. Expenses" : `Daily Cash Flow (${activeMonth})`;
+
+  const buckets = {};
+  monthFiltered.forEach((t) => {
+    const key = t.date.slice(0, sliceLen);
+    if (!buckets[key]) buckets[key] = { income: 0, expense: 0 };
+    if (t.type === "income") {
+      buckets[key].income += t.amount;
+    } else {
+      buckets[key].expense += t.amount;
+    }
+  });
+
+  const sortedKeys = Object.keys(buckets).sort();
+  const labels = sortedKeys.map((k) => (activeMonth === "all" ? k : k.slice(5)));
+  const incomeData = sortedKeys.map((k) => buckets[k].income);
+  const expenseData = sortedKeys.map((k) => buckets[k].expense);
+
+  if (trendChartInstance) trendChartInstance.destroy();
+  const trendCtx = document.getElementById("trend-chart").getContext("2d");
+  trendChartInstance = new Chart(trendCtx, {
+    type: "bar",
+    data: {
+      labels: labels.length ? labels : ["No data"],
+      datasets: [
+        {
+          label: "Income",
+          data: incomeData.length ? incomeData : [0],
+          backgroundColor: "rgba(52, 211, 153, 0.78)",
+          borderRadius: 6,
+          maxBarThickness: 28
+        },
+        {
+          label: "Expenses",
+          data: expenseData.length ? expenseData : [0],
+          backgroundColor: "rgba(248, 113, 113, 0.78)",
+          borderRadius: 6,
+          maxBarThickness: 28
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          labels: { color: "#cbd5e1", boxWidth: 12, font: { size: 11 } }
+        },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: ${formatCurrency(ctx.parsed.y)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: "#94a3b8", font: { size: 11 } },
+          grid: { display: false }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: {
+            color: "#94a3b8",
+            font: { size: 11 },
+            callback: (val) => formatCurrency(val)
+          },
+          grid: { color: "rgba(255, 255, 255, 0.06)" }
+        }
+      }
+    }
+  });
+
+  // 2. Category Donut Chart
+  const catEntries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
+  const hasExpenses = catEntries.length > 0;
+
+  if (categoryChartInstance) categoryChartInstance.destroy();
+  const catCtx = document.getElementById("category-chart").getContext("2d");
+  categoryChartInstance = new Chart(catCtx, {
+    type: "doughnut",
+    data: {
+      labels: hasExpenses ? catEntries.map(([cat]) => cat) : ["No Expenses"],
+      datasets: [
+        {
+          data: hasExpenses ? catEntries.map(([, val]) => val) : [1],
+          backgroundColor: hasExpenses
+            ? catEntries.map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length])
+            : ["rgba(255, 255, 255, 0.08)"],
+          borderWidth: 0,
+          hoverOffset: 6
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: "66%",
+      plugins: {
+        legend: {
+          position: "right",
+          labels: { color: "#cbd5e1", boxWidth: 11, font: { size: 11 } }
+        },
+        tooltip: {
+          enabled: hasExpenses,
+          callbacks: {
+            label: (ctx) => `${ctx.label}: ${formatCurrency(ctx.parsed)}`
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderRecurring() {
+  recurringList.innerHTML = "";
+  recurringSection.hidden = recurringTemplates.length === 0;
+
+  recurringTemplates.forEach((tpl, idx) => {
+    const chip = document.createElement("div");
+    chip.className = "rec-chip";
+    chip.dataset.index = idx;
+
+    const label = document.createElement("span");
+    const sign = tpl.type === "income" ? "+" : "-";
+    label.textContent = `${tpl.desc} (${sign}${formatCurrency(tpl.amount)})`;
+
+    const removeBtn = document.createElement("span");
+    removeBtn.className = "rec-remove";
+    removeBtn.dataset.remove = idx;
+    removeBtn.title = "Remove template";
+    removeBtn.textContent = "×";
+
+    chip.append(label, removeBtn);
+    recurringList.appendChild(chip);
+  });
+}
+
+function renderBudgetEditor() {
+  budgetInputs.innerHTML = "";
+  const categories = new Set([
+    ...Object.keys(budgets),
+    ...transactions.filter((t) => t.type === "expense").map((t) => normalizeCategory(t.category))
+  ]);
+
+  if (categories.size === 0) {
+    const p = document.createElement("p");
+    p.className = "empty-state";
+    p.textContent = "Add at least one expense category first to set a monthly budget.";
+    budgetInputs.appendChild(p);
+    return;
+  }
+
+  [...categories].sort().forEach((cat) => {
+    const field = document.createElement("div");
+    field.className = "budget-field";
+
+    const label = document.createElement("label");
+    label.textContent = cat;
+
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.step = "any";
+    input.dataset.category = cat;
+    input.placeholder = "No limit";
+    input.value = budgets[cat] || "";
+
+    field.append(label, input);
+    budgetInputs.appendChild(field);
+  });
+}
+
 function renderBreakdown(monthFiltered, totalExpenses) {
   breakdownList.innerHTML = "";
   clearFilterBtn.hidden = activeCategory === null;
@@ -67,6 +333,8 @@ function renderBreakdown(monthFiltered, totalExpenses) {
     }
   });
 
+  renderCharts(monthFiltered, totals);
+
   const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
 
   if (entries.length === 0) {
@@ -78,7 +346,26 @@ function renderBreakdown(monthFiltered, totalExpenses) {
   }
 
   entries.forEach(([category, amount]) => {
-    const pct = totalExpenses > 0 ? Math.round((amount / totalExpenses) * 100) : 0;
+    const limit = budgets[category] || 0;
+    const sharePct = totalExpenses > 0 ? Math.round((amount / totalExpenses) * 100) : 0;
+
+    let barPct = sharePct;
+    let statusClass = "";
+    let budgetLabel = "";
+
+    if (limit > 0) {
+      const usedPct = Math.round((amount / limit) * 100);
+      barPct = Math.min(usedPct, 100);
+      if (usedPct >= 100) {
+        statusClass = "over";
+        budgetLabel = `• Over ${formatCurrency(limit)} limit (${usedPct}%)`;
+      } else if (usedPct >= 80) {
+        statusClass = "warn";
+        budgetLabel = `• ${usedPct}% of ${formatCurrency(limit)} limit`;
+      } else {
+        budgetLabel = `• ${usedPct}% of ${formatCurrency(limit)} limit`;
+      }
+    }
 
     const item = document.createElement("div");
     item.className = "breakdown-item" + (activeCategory === category ? " active" : "");
@@ -87,20 +374,27 @@ function renderBreakdown(monthFiltered, totalExpenses) {
     const meta = document.createElement("div");
     meta.className = "breakdown-meta";
 
-    const nameSpan = document.createElement("span");
-    nameSpan.textContent = category;
+    const leftWrap = document.createElement("span");
+    leftWrap.textContent = category;
+
+    if (budgetLabel) {
+      const tag = document.createElement("span");
+      tag.className = `budget-tag ${statusClass}`.trim();
+      tag.textContent = budgetLabel;
+      leftWrap.appendChild(tag);
+    }
 
     const valueSpan = document.createElement("span");
-    valueSpan.textContent = `${formatCurrency(amount)} (${pct}%)`;
+    valueSpan.textContent = `${formatCurrency(amount)} (${sharePct}%)`;
 
-    meta.append(nameSpan, valueSpan);
+    meta.append(leftWrap, valueSpan);
 
     const track = document.createElement("div");
     track.className = "bar-track";
 
     const fill = document.createElement("div");
-    fill.className = "bar-fill";
-    fill.style.width = `${pct}%`;
+    fill.className = `bar-fill ${statusClass}`.trim();
+    fill.style.width = `${barPct}%`;
 
     track.appendChild(fill);
     item.append(meta, track);
@@ -110,6 +404,7 @@ function renderBreakdown(monthFiltered, totalExpenses) {
 
 function render() {
   updateMonthOptions();
+  renderRecurring();
   list.innerHTML = "";
 
   const indexed = transactions
@@ -190,7 +485,8 @@ function render() {
 
       const amountEdit = document.createElement("input");
       amountEdit.type = "number";
-      amountEdit.min = "1";
+      amountEdit.step = "any";
+      amountEdit.min = "0.01";
       amountEdit.className = "inline-input edit-amount";
       amountEdit.value = t.amount;
 
@@ -268,18 +564,80 @@ function render() {
 form.addEventListener("submit", (e) => {
   e.preventDefault();
 
-  transactions.push({
+  const entry = {
     date: dateInput.value || getLocalDate(),
     desc: document.getElementById("desc").value.trim(),
     amount: parseFloat(document.getElementById("amount").value),
     type: document.getElementById("type").value,
     category: normalizeCategory(document.getElementById("category").value)
-  });
+  };
 
-  save();
+  transactions.push(entry);
+
+  if (document.getElementById("is-recurring").checked) {
+    recurringTemplates.push({
+      desc: entry.desc,
+      amount: entry.amount,
+      type: entry.type,
+      category: entry.category
+    });
+  }
+
+  saveAll();
   render();
   form.reset();
   dateInput.value = getLocalDate();
+});
+
+recurringList.addEventListener("click", (e) => {
+  const removeIdx = e.target.dataset.remove;
+  if (removeIdx !== undefined) {
+    recurringTemplates.splice(Number(removeIdx), 1);
+    saveAll();
+    render();
+    return;
+  }
+
+  const chip = e.target.closest(".rec-chip");
+  if (!chip) return;
+  const tpl = recurringTemplates[Number(chip.dataset.index)];
+  if (!tpl) return;
+
+  transactions.push({
+    date: getLocalDate(),
+    desc: tpl.desc,
+    amount: tpl.amount,
+    type: tpl.type,
+    category: tpl.category
+  });
+  saveAll();
+  render();
+});
+
+toggleBudgetsBtn.addEventListener("click", () => {
+  budgetEditor.hidden = !budgetEditor.hidden;
+  if (!budgetEditor.hidden) renderBudgetEditor();
+});
+
+saveBudgetsBtn.addEventListener("click", () => {
+  const inputs = budgetInputs.querySelectorAll("input");
+  const updated = {};
+  inputs.forEach((inp) => {
+    const val = parseFloat(inp.value);
+    if (!isNaN(val) && val > 0) {
+      updated[inp.dataset.category] = val;
+    }
+  });
+  budgets = updated;
+  budgetEditor.hidden = true;
+  saveAll();
+  render();
+});
+
+currencySelect.addEventListener("change", (e) => {
+  currency = e.target.value;
+  saveAll();
+  render();
 });
 
 monthFilter.addEventListener("change", (e) => {
@@ -341,7 +699,7 @@ list.addEventListener("click", (e) => {
         amount: newAmount
       };
       editingIndex = null;
-      save();
+      saveAll();
       render();
     }
     return;
@@ -350,22 +708,35 @@ list.addEventListener("click", (e) => {
   if (target.classList.contains("del")) {
     const idx = Number(target.dataset.index);
     if (editingIndex === idx) editingIndex = null;
-    transactions.splice(idx, 1);
-    save();
+    const [removed] = transactions.splice(idx, 1);
+    lastDeleted = { item: removed, index: idx };
+    saveAll();
     render();
+    showToast(`Deleted "${removed.desc}"`);
   }
+});
+
+undoBtn.addEventListener("click", () => {
+  if (!lastDeleted) return;
+  transactions.splice(lastDeleted.index, 0, lastDeleted.item);
+  lastDeleted = null;
+  toast.hidden = true;
+  clearTimeout(toastTimer);
+  saveAll();
+  render();
 });
 
 exportCsvBtn.addEventListener("click", () => {
   if (transactions.length === 0) return;
 
-  const header = ["Date", "Description", "Category", "Type", "Amount"];
+  const header = ["Date", "Description", "Category", "Type", "Amount", "Currency"];
   const rows = transactions.map((t) => [
     t.date,
     `"${t.desc.replace(/"/g, '""')}"`,
     `"${normalizeCategory(t.category).replace(/"/g, '""')}"`,
     t.type,
-    t.amount
+    t.amount,
+    currency
   ]);
 
   const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
@@ -377,6 +748,57 @@ exportCsvBtn.addEventListener("click", () => {
   link.download = `financial-tracker-${getLocalDate()}.csv`;
   link.click();
   URL.revokeObjectURL(url);
+});
+
+backupJsonBtn.addEventListener("click", () => {
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    currency,
+    budgets,
+    recurringTemplates,
+    transactions
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `financial-tracker-backup-${getLocalDate()}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+});
+
+restoreJsonBtn.addEventListener("click", () => {
+  restoreFileInput.click();
+});
+
+restoreFileInput.addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    try {
+      const data = JSON.parse(evt.target.result);
+      if (Array.isArray(data.transactions)) {
+        transactions = data.transactions;
+        budgets = data.budgets || {};
+        recurringTemplates = data.recurringTemplates || [];
+        if (data.currency && CURRENCY_CONFIG[data.currency]) {
+          currency = data.currency;
+          currencySelect.value = currency;
+        }
+        saveAll();
+        render();
+        showToast("Backup restored successfully");
+      }
+    } catch {
+      alert("Invalid backup file.");
+    }
+    restoreFileInput.value = "";
+  };
+  reader.readAsText(file);
 });
 
 render();
