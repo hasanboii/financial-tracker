@@ -11,17 +11,29 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Sandbox Mode Top Banner -->
+  <div id="sandbox-banner" class="sandbox-banner">
+    <div class="sandbox-banner-inner">
+      <span class="sandbox-badge">SANDBOX MODE</span>
+      <span class="sandbox-text">Exploring with sample data — changes reset on refresh until unlocked.</span>
+      <button type="button" id="open-unlock-modal" class="unlock-cta-btn">Claim Workspace</button>
+    </div>
+  </div>
+
   <div class="container">
     <header class="top-bar">
       <div>
-        <h1>Financial Tracker</h1>
+        <div class="title-row">
+          <h1>Financial Tracker</h1>
+          <span id="pro-badge" class="pro-badge" hidden>PRO WORKSPACE</span>
+        </div>
         <p class="subtitle">Personal income, budgets &amp; category analytics</p>
       </div>
       <div class="controls">
         <button type="button" id="install-app" class="install-btn" hidden>Install App</button>
         <select id="currency-select" aria-label="Select currency">
-          <option value="KRW">₩ KRW</option>
           <option value="USD">$ USD</option>
+          <option value="KRW">₩ KRW</option>
           <option value="EUR">€ EUR</option>
           <option value="UZS">so'm UZS</option>
         </select>
@@ -29,9 +41,18 @@
           <option value="all">All Months</option>
         </select>
         <div class="data-menu">
-          <button type="button" id="export-csv" class="secondary-btn">Export CSV</button>
-          <button type="button" id="backup-json" class="secondary-btn" title="Download full backup">Backup</button>
-          <button type="button" id="restore-json" class="secondary-btn" title="Restore from JSON backup">Restore</button>
+          <button type="button" id="export-csv" class="secondary-btn gated-btn" title="Export CSV">
+            <span class="lock-icon">🔒</span> Export CSV
+          </button>
+          <button type="button" id="backup-json" class="secondary-btn gated-btn" title="Download full backup">
+            <span class="lock-icon">🔒</span> Backup
+          </button>
+          <button type="button" id="restore-json" class="secondary-btn gated-btn" title="Restore from JSON backup">
+            <span class="lock-icon">🔒</span> Restore
+          </button>
+          <button type="button" id="wipe-data-btn" class="danger-outline-btn gated-btn" title="Clear sample data and start fresh">
+            <span class="lock-icon">🔒</span> Wipe Data
+          </button>
           <input type="file" id="restore-file" accept=".json" hidden>
         </div>
       </div>
@@ -40,22 +61,22 @@
     <div class="summary">
       <div class="card">
         <h3>Income</h3>
-        <p class="income" id="income">₩0</p>
+        <p class="income" id="income">$0.00</p>
       </div>
       <div class="card">
         <h3>Expenses</h3>
-        <p class="expense" id="expenses">₩0</p>
+        <p class="expense" id="expenses">$0.00</p>
       </div>
       <div class="card">
         <h3>Balance</h3>
-        <p id="balance">₩0</p>
+        <p id="balance">$0.00</p>
       </div>
     </div>
 
     <form id="form" class="entry-form">
       <div class="form-grid">
         <input id="date" type="date" required>
-        <input id="desc" placeholder="Description (e.g., LPG refill)" required>
+        <input id="desc" placeholder="Description (e.g., Freelance payout)" required>
         <input id="amount" type="number" step="any" min="0.01" placeholder="Amount" required>
         <select id="type">
           <option value="expense">Expense</option>
@@ -63,13 +84,13 @@
         </select>
         <input id="category" list="category-options" placeholder="Category" required>
         <datalist id="category-options">
-          <option value="Construction job">
-          <option value="Moving job">
+          <option value="Salary">
+          <option value="Freelance">
+          <option value="Housing">
           <option value="Transportation">
           <option value="Grocery">
-          <option value="Food">
-          <option value="Gym">
-          <option value="Rent">
+          <option value="Dining">
+          <option value="Fitness">
         </datalist>
         <button type="submit">Add</button>
       </div>
@@ -152,6 +173,48 @@
         </thead>
         <tbody id="list"></tbody>
       </table>
+    </div>
+  </div>
+
+  <!-- License Activation Modal -->
+  <div id="unlock-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" id="close-modal" class="modal-close" aria-label="Close">✕</button>
+      <span class="modal-eyebrow">LIFETIME PERSONAL LICENSE</span>
+      <h2 id="modal-title">Claim Your Private Workspace</h2>
+      <p class="modal-desc">
+        Unlock permanent browser storage, unlimited CSV &amp; JSON backups, and one-click sample data clearing. One-time payment—no monthly subscription.
+      </p>
+
+      <ul class="perks-list">
+        <li>✓ Permanent local persistence (never resets on refresh)</li>
+        <li>✓ One-click "Wipe Sample Data" to start your real ledger</li>
+        <li>✓ Unlimited Excel CSV exports &amp; JSON backup/restore</li>
+        <li>✓ Offline PWA mobile &amp; desktop installation</li>
+      </ul>
+
+      <a
+        id="checkout-link"
+        href="https://yourstore.lemonsqueezy.com/checkout"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="checkout-btn"
+      >
+        Get Lifetime License — $19
+      </a>
+
+      <div class="divider"><span>Already have a license key?</span></div>
+
+      <form id="license-form" class="license-form">
+        <input
+          type="text"
+          id="license-key-input"
+          placeholder="Paste license key (e.g., 38b1460a-5104-4067-a91d-...)"
+          required
+        >
+        <button type="submit" id="activate-btn">Activate</button>
+      </form>
+      <p id="license-error" class="license-error" hidden></p>
     </div>
   </div>
 

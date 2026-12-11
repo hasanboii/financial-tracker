@@ -594,3 +594,222 @@ th {
     grid-column: span 2;
   }
 }
+
+/* Sandbox Banner */
+.sandbox-banner {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.16) 0%, rgba(59, 130, 246, 0.2) 100%);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+  padding: 0.65rem 1rem;
+  margin: -2.5rem -1rem 2rem;
+}
+
+.sandbox-banner-inner {
+  max-width: 940px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.sandbox-badge {
+  background: rgba(56, 189, 248, 0.2);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.22rem 0.55rem;
+  border-radius: 6px;
+}
+
+.sandbox-text {
+  font-size: 0.85rem;
+  color: #e2e8f0;
+  flex: 1;
+}
+
+.unlock-cta-btn {
+  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+}
+
+.unlock-cta-btn:hover {
+  opacity: 0.93;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.pro-badge {
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+}
+
+.danger-outline-btn {
+  cursor: pointer;
+  background: rgba(248, 113, 113, 0.08);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  font-weight: 600;
+  padding: 0.55rem 0.8rem;
+  transition: background 0.15s ease;
+}
+
+.danger-outline-btn:hover {
+  background: rgba(248, 113, 113, 0.16);
+}
+
+.lock-icon {
+  font-size: 0.78rem;
+  margin-right: 0.15rem;
+}
+
+/* License Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 13, 22, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 200;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  background: #131c2e;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  padding: 1.85rem;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.65);
+}
+
+.modal-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #94a3b8;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  color: #f8fafc;
+}
+
+.modal-eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+  margin-bottom: 0.4rem;
+}
+
+.modal-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.4rem;
+  color: #f8fafc;
+}
+
+.modal-desc {
+  margin: 0 0 1.1rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #94a3b8;
+}
+
+.perks-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  color: #cbd5e1;
+}
+
+.checkout-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+  color: #06281e;
+  font-weight: 700;
+  font-size: 0.95rem;
+  padding: 0.78rem 1rem;
+  border-radius: 10px;
+  transition: opacity 0.15s ease;
+}
+
+.checkout-btn:hover {
+  opacity: 0.93;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  margin: 1.25rem 0 0.9rem;
+  color: #64748b;
+  font-size: 0.78rem;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.divider span {
+  padding: 0 0.65rem;
+}
+
+.license-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.license-form input {
+  flex: 1;
+}
+
+.license-error {
+  margin: 0.6rem 0 0;
+  font-size: 0.82rem;
+  color: #f87171;
+}

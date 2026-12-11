@@ -1,10 +1,60 @@
-let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
-let budgets = JSON.parse(localStorage.getItem("budgets")) || {};
-let recurringTemplates = JSON.parse(localStorage.getItem("recurringTemplates")) || [];
-let currency = localStorage.getItem("currency") || "KRW";
+// ==========================================
+// 1. LICENSE & SANDBOX CONFIGURATION
+// ==========================================
+// Replace with your LemonSqueezy Store ID (optional check) & Checkout URL
+const LEMONSQUEEZY_ACTIVATE_URL = "https://api.lemonsqueezy.com/v1/licenses/activate";
+const LEMONSQUEEZY_VALIDATE_URL = "https://api.lemonsqueezy.com/v1/licenses/validate";
+const LICENSE_STORAGE_KEY = "fintracker_license_v1";
+
+let isUnlocked = false;
+let licenseRecord = JSON.parse(localStorage.getItem(LICENSE_STORAGE_KEY)) || null;
+
+// Curated sample data so visitors experience full charts & budgets immediately
+function buildSampleData() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const mCurr = String(now.getMonth() + 1).padStart(2, "0");
+  const prevDate = new Date(y, now.getMonth() - 1, 15);
+  const yPrev = prevDate.getFullYear();
+  const mPrev = String(prevDate.getMonth() + 1).padStart(2, "0");
+
+  return {
+    currency: "USD",
+    budgets: {
+      Housing: 1400,
+      Grocery: 450,
+      Dining: 250,
+      Transportation: 200
+    },
+    recurringTemplates: [
+      { desc: "Monthly Apartment Rent", amount: 1350, type: "expense", category: "Housing" },
+      { desc: "Client Retainer Payout", amount: 2400, type: "income", category: "Freelance" }
+    ],
+    transactions: [
+      { date: `${y}-${mCurr}-01`, desc: "Product Design Salary", amount: 4200, type: "income", category: "Salary" },
+      { date: `${y}-${mCurr}-02`, desc: "Monthly Apartment Rent", amount: 1350, type: "expense", category: "Housing" },
+      { date: `${y}-${mCurr}-04`, desc: "Trader Joe's Weekly Haul", amount: 168.5, type: "expense", category: "Grocery" },
+      { date: `${y}-${mCurr}-06`, desc: "Metro Pass & Fuel", amount: 84, type: "expense", category: "Transportation" },
+      { date: `${y}-${mCurr}-08`, desc: "Sushi Dinner with Team", amount: 112, type: "expense", category: "Dining" },
+      { date: `${y}-${mCurr}-10`, desc: "Whole Foods Produce", amount: 215, type: "expense", category: "Grocery" },
+      { date: `${y}-${mCurr}-11`, desc: "UI Audit Consulting", amount: 950, type: "income", category: "Freelance" },
+      { date: `${yPrev}-${mPrev}-01`, desc: "Product Design Salary", amount: 4200, type: "income", category: "Salary" },
+      { date: `${yPrev}-${mPrev}-02`, desc: "Monthly Apartment Rent", amount: 1350, type: "expense", category: "Housing" },
+      { date: `${yPrev}-${mPrev}-12`, desc: "Groceries & Household", amount: 390, type: "expense", category: "Grocery" },
+      { date: `${yPrev}-${mPrev}-19`, desc: "Flight & Transit", amount: 240, type: "expense", category: "Transportation" }
+    ]
+  };
+}
+
+// Load real user data only if a license record exists; otherwise load in-memory sample data
+const initialSample = buildSampleData();
+let transactions = licenseRecord ? JSON.parse(localStorage.getItem("transactions")) || [] : initialSample.transactions;
+let budgets = licenseRecord ? JSON.parse(localStorage.getItem("budgets")) || {} : initialSample.budgets;
+let recurringTemplates = licenseRecord ? JSON.parse(localStorage.getItem("recurringTemplates")) || [] : initialSample.recurringTemplates;
+let currency = licenseRecord ? localStorage.getItem("currency") || "USD" : initialSample.currency;
 
 let activeCategory = null;
-let activeMonth = "all";
+let activeMonth = new Date().toISOString().slice(0, 7);
 let searchQuery = "";
 let editingIndex = null;
 let lastDeleted = null;
@@ -14,8 +64,8 @@ let categoryChartInstance = null;
 let deferredInstallPrompt = null;
 
 const CURRENCY_CONFIG = {
-  KRW: { symbol: "₩", decimals: 0, suffix: false },
   USD: { symbol: "$", decimals: 2, suffix: false },
+  KRW: { symbol: "₩", decimals: 0, suffix: false },
   EUR: { symbol: "€", decimals: 2, suffix: false },
   UZS: { symbol: " so'm", decimals: 0, suffix: true }
 };
@@ -29,6 +79,18 @@ const CHART_PALETTE = [
   "#fb923c",
   "#2dd4bf"
 ];
+
+// DOM Elements
+const sandboxBanner = document.getElementById("sandbox-banner");
+const proBadge = document.getElementById("pro-badge");
+const openUnlockModalBtn = document.getElementById("open-unlock-modal");
+const unlockModal = document.getElementById("unlock-modal");
+const closeModalBtn = document.getElementById("close-modal");
+const licenseForm = document.getElementById("license-form");
+const licenseKeyInput = document.getElementById("license-key-input");
+const activateBtn = document.getElementById("activate-btn");
+const licenseError = document.getElementById("license-error");
+const wipeDataBtn = document.getElementById("wipe-data-btn");
 
 const form = document.getElementById("form");
 const dateInput = document.getElementById("date");
@@ -57,14 +119,136 @@ const trendSubtitle = document.getElementById("trend-subtitle");
 
 currencySelect.value = currency;
 
-// Register Service Worker for PWA Offline Support
+// ==========================================
+// 2. ANTI-BYPASS LICENSE VERIFICATION
+// ==========================================
+function applyUnlockUI() {
+  sandboxBanner.hidden = !isUnlocked ? false : true;
+  proBadge.hidden = !isUnlocked;
+  document.querySelectorAll(".lock-icon").forEach((el) => {
+    el.hidden = isUnlocked;
+  });
+}
+
+function openUnlockModal(reasonText) {
+  licenseError.hidden = true;
+  if (reasonText) {
+    licenseError.textContent = reasonText;
+    licenseError.hidden = false;
+  }
+  unlockModal.hidden = false;
+  licenseKeyInput.focus();
+}
+
+async function activateLicense(key) {
+  activateBtn.disabled = true;
+  activateBtn.textContent = "Verifying...";
+  licenseError.hidden = true;
+
+  try {
+    const res = await fetch(LEMONSQUEEZY_ACTIVATE_URL, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: new URLSearchParams({
+        license_key: key,
+        instance_name: navigator.userAgent.slice(0, 60)
+      })
+    });
+
+    const data = await res.json();
+
+    if (data.activated && data.license_key?.status === "active") {
+      isUnlocked = true;
+      licenseRecord = {
+        key,
+        instanceId: data.instance.id,
+        verifiedAt: Date.now()
+      };
+      localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify(licenseRecord));
+      saveAll(); // Persist their current workspace immediately upon unlock
+      applyUnlockUI();
+      unlockModal.hidden = true;
+      showToast("Workspace unlocked! Permanent saving enabled.");
+    } else {
+      throw new Error(data.error || "Invalid or expired license key.");
+    }
+  } catch (err) {
+    licenseError.textContent = err.message || "Could not verify key. Check your connection.";
+    licenseError.hidden = false;
+  } finally {
+    activateBtn.disabled = false;
+    activateBtn.textContent = "Activate";
+  }
+}
+
+async function reverifyExistingLicense() {
+  if (!licenseRecord?.key || !licenseRecord?.instanceId) {
+    isUnlocked = false;
+    applyUnlockUI();
+    return;
+  }
+
+  // Optimistically unlock if verified within the last 7 days (supports offline PWA use)
+  const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+  if (Date.now() - licenseRecord.verifiedAt < SEVEN_DAYS) {
+    isUnlocked = true;
+    applyUnlockUI();
+  }
+
+  // Re-validate silently against LemonSqueezy API to block shared/revoked keys
+  try {
+    const res = await fetch(LEMONSQUEEZY_VALIDATE_URL, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: new URLSearchParams({
+        license_key: licenseRecord.key,
+        instance_id: licenseRecord.instanceId
+      })
+    });
+    const data = await res.json();
+
+    if (data.valid && data.license_key?.status === "active") {
+      isUnlocked = true;
+      licenseRecord.verifiedAt = Date.now();
+      localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify(licenseRecord));
+    } else {
+      // Key was refunded, disabled, or tampered with
+      isUnlocked = false;
+      localStorage.removeItem(LICENSE_STORAGE_KEY);
+    }
+  } catch {
+    // Keep offline grace state if network is unavailable
+  }
+
+  applyUnlockUI();
+}
+
+// ==========================================
+// 3. PERSISTENCE (GATED IN SANDBOX MODE)
+// ==========================================
+function saveAll() {
+  if (!isUnlocked) return; // Sandbox Mode: in-memory only, resets on refresh
+  localStorage.setItem("transactions", JSON.stringify(transactions));
+  localStorage.setItem("budgets", JSON.stringify(budgets));
+  localStorage.setItem("recurringTemplates", JSON.stringify(recurringTemplates));
+  localStorage.setItem("currency", currency);
+}
+
+// ==========================================
+// 4. PWA & APP CORE
+// ==========================================
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
 
-// Capture PWA Install Prompt
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
@@ -87,15 +271,8 @@ function getLocalDate() {
 
 dateInput.value = getLocalDate();
 
-function saveAll() {
-  localStorage.setItem("transactions", JSON.stringify(transactions));
-  localStorage.setItem("budgets", JSON.stringify(budgets));
-  localStorage.setItem("recurringTemplates", JSON.stringify(recurringTemplates));
-  localStorage.setItem("currency", currency);
-}
-
 function formatCurrency(value) {
-  const cfg = CURRENCY_CONFIG[currency] || CURRENCY_CONFIG.KRW;
+  const cfg = CURRENCY_CONFIG[currency] || CURRENCY_CONFIG.USD;
   const formatted = Number(value).toLocaleString(undefined, {
     minimumFractionDigits: cfg.decimals,
     maximumFractionDigits: cfg.decimals
@@ -109,8 +286,9 @@ function normalizeCategory(raw) {
   return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
 }
 
-function showToast(message) {
+function showToast(message, showUndo = false) {
   toastMsg.textContent = message;
+  undoBtn.hidden = !showUndo;
   toast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
@@ -121,7 +299,6 @@ function showToast(message) {
 
 function updateMonthOptions() {
   const months = [...new Set(transactions.map((t) => t.date.slice(0, 7)))].sort().reverse();
-  const currentSelection = monthFilter.value;
 
   monthFilter.innerHTML = '<option value="all">All Months</option>';
   months.forEach((m) => {
@@ -131,8 +308,8 @@ function updateMonthOptions() {
     monthFilter.appendChild(opt);
   });
 
-  if (months.includes(currentSelection)) {
-    monthFilter.value = currentSelection;
+  if (months.includes(activeMonth)) {
+    monthFilter.value = activeMonth;
   } else {
     activeMonth = "all";
     monthFilter.value = "all";
@@ -146,7 +323,6 @@ function renderCharts(monthFiltered, categoryTotals) {
   }
   chartsSection.hidden = false;
 
-  // 1. Trend Bar Chart (group by day if single month selected, else by month)
   const sliceLen = activeMonth === "all" ? 7 : 10;
   trendSubtitle.textContent =
     activeMonth === "all" ? "Monthly Income vs. Expenses" : `Daily Cash Flow (${activeMonth})`;
@@ -221,7 +397,6 @@ function renderCharts(monthFiltered, categoryTotals) {
     }
   });
 
-  // 2. Category Donut Chart
   const catEntries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
   const hasExpenses = catEntries.length > 0;
 
@@ -443,7 +618,7 @@ function render() {
     const emptyCell = document.createElement("td");
     emptyCell.colSpan = 5;
     emptyCell.className = "empty-state";
-    emptyCell.textContent = "No matching transactions found.";
+    emptyCell.textContent = "No transactions yet. Add your first income or expense above.";
     emptyRow.appendChild(emptyCell);
     list.appendChild(emptyRow);
   }
@@ -560,6 +735,38 @@ function render() {
   balanceEl.textContent = formatCurrency(balance);
   balanceEl.className = balance >= 0 ? "income" : "expense";
 }
+
+// ==========================================
+// 5. EVENT LISTENERS (SANDBOX + UNLOCKED)
+// ==========================================
+openUnlockModalBtn.addEventListener("click", () => openUnlockModal());
+closeModalBtn.addEventListener("click", () => (unlockModal.hidden = true));
+unlockModal.addEventListener("click", (e) => {
+  if (e.target === unlockModal) unlockModal.hidden = true;
+});
+
+licenseForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const key = licenseKeyInput.value.trim();
+  if (key) activateLicense(key);
+});
+
+wipeDataBtn.addEventListener("click", () => {
+  if (!isUnlocked) {
+    openUnlockModal("Unlock your workspace to clear sample data and save your own ledger.");
+    return;
+  }
+  if (confirm("Clear all sample/existing transactions and start with a clean slate?")) {
+    transactions = [];
+    budgets = {};
+    recurringTemplates = [];
+    activeCategory = null;
+    activeMonth = "all";
+    saveAll();
+    render();
+    showToast("Workspace cleared — ready for your real data.");
+  }
+});
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -712,7 +919,7 @@ list.addEventListener("click", (e) => {
     lastDeleted = { item: removed, index: idx };
     saveAll();
     render();
-    showToast(`Deleted "${removed.desc}"`);
+    showToast(`Deleted "${removed.desc}"`, true);
   }
 });
 
@@ -727,6 +934,10 @@ undoBtn.addEventListener("click", () => {
 });
 
 exportCsvBtn.addEventListener("click", () => {
+  if (!isUnlocked) {
+    openUnlockModal("CSV export is included in the Personal License.");
+    return;
+  }
   if (transactions.length === 0) return;
 
   const header = ["Date", "Description", "Category", "Type", "Amount", "Currency"];
@@ -751,6 +962,10 @@ exportCsvBtn.addEventListener("click", () => {
 });
 
 backupJsonBtn.addEventListener("click", () => {
+  if (!isUnlocked) {
+    openUnlockModal("JSON backup & restore is included in the Personal License.");
+    return;
+  }
   const payload = {
     version: 1,
     exportedAt: new Date().toISOString(),
@@ -770,6 +985,10 @@ backupJsonBtn.addEventListener("click", () => {
 });
 
 restoreJsonBtn.addEventListener("click", () => {
+  if (!isUnlocked) {
+    openUnlockModal("JSON backup & restore is included in the Personal License.");
+    return;
+  }
   restoreFileInput.click();
 });
 
@@ -801,4 +1020,7 @@ restoreFileInput.addEventListener("change", (e) => {
   reader.readAsText(file);
 });
 
+// Initialize app
+applyUnlockUI();
 render();
+reverifyExistingLicense();
